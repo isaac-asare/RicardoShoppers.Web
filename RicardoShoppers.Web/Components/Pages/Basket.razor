@@ -1,0 +1,58 @@
+﻿@page "/basket"
+@using Ricardo.Plugins.Services.Interfaces
+@inject ICartService _cartService;
+
+
+<div class="container-fluid">
+    <h1>View your Shopping Cart</h1><br />
+    
+    <div class="row">
+
+        @foreach (var item in _shoppingCart)
+        {
+            <div class="col-md-2">
+                <ProductCard Item="item"
+                             InCart="true"
+                             ShowRemoveButton="true"
+                             OnItemRemoved="RemoveFromCartAsync" />
+            </div>
+        }
+    </div>
+
+</div>
+
+@code {
+
+    private List<ProductCardModel> _shoppingCart = new List<ProductCardModel>();
+
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            await _cartService.InitializeAsync();
+            await RefreshCartAsync();
+            StateHasChanged();
+        }
+    }
+
+    private async Task RefreshCartAsync()
+    {
+        var shoppingCartItems = await _cartService.GetCartItemsAsync();
+        _shoppingCart = shoppingCartItems.Select(item => new ProductCardModel
+        {
+            ItemId = item.Id,
+            ItemName = item.Name,
+            Description = item.Name,
+            Price = item.Price,
+            Image = item.Image,
+        }).ToList();
+    }
+
+    private async Task RemoveFromCartAsync(ProductCardModel item)
+    {
+        // Item removal from the cart service is handled inside `ProductCard`.
+        _shoppingCart.RemoveAll(x => x.ItemId == item.ItemId);
+        StateHasChanged();
+    }
+}

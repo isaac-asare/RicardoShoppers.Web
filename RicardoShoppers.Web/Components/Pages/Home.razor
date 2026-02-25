@@ -1,0 +1,80 @@
+﻿@page "/"
+@using System.Linq
+@using Ricardo.Plugins.Services.Interfaces
+@using Ricardo.UseCases
+@inject ICartService _cartService;
+@inject IJSRuntime _jsRuntime;
+
+<PageTitle>Shop Goods Display</PageTitle>
+
+<div class="container-fluid">
+    <h1>Welcome To Ricardo Super Store!</h1><br />
+
+    <em>Please, read about each product. There are also Services after sale. Note, you should keep your Receipts for a Month to take advantage of these Special Offers.</em><br /><br />
+
+    <div class="row">
+        @foreach (var item in _products)
+        {
+            var inCart = _cartLoaded && _cartItemIds.Contains(item.ItemId);
+
+            <div class="col-md-2">
+                <ProductCard Item="item"
+                             InCart="inCart"
+                             CartStateLoaded="_cartLoaded"
+                             OnItemAdded="OnItemAddedAsync"
+                             OnItemRemoved="OnItemRemovedAsync" />
+            </div>
+        }
+    </div>
+</div>
+
+@code {
+
+    private List<ProductCardModel> _products = new List<ProductCardModel>();
+
+    private bool _cartLoaded;
+    private HashSet<int> _cartItemIds = new HashSet<int>();
+
+    protected override void OnInitialized()
+    {
+        var inventory = GetInventory.Query;
+        _products = inventory.Select(q => new ProductCardModel
+        {
+            ItemId = q.Id,
+            ItemName = q.Name,
+            Description = q.Name,
+            Price = q.Price,
+            Image = q.Image,
+        }).ToList();
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender)
+            return;
+
+        await _cartService.InitializeAsync();
+        await RefreshCartStateAsync();
+
+        StateHasChanged();
+    }
+
+    private async Task RefreshCartStateAsync()
+    {
+        var cartItems = await _cartService.GetCartItemsAsync();
+        _cartItemIds = cartItems.Select(x => x.Id).ToHashSet();
+        _cartLoaded = true;
+    }
+
+    private async Task OnItemAddedAsync(ProductCardModel Item)
+    {
+        await RefreshCartStateAsync();
+        await _jsRuntime.InvokeVoidAsync("alert", $"Added '{Item.ItemName}' to basket successfully.");
+    }
+
+    private async Task OnItemRemovedAsync(ProductCardModel Item)
+    {
+        await RefreshCartStateAsync();
+        await _jsRuntime.InvokeVoidAsync("alert", $"Removed '{Item.ItemName}' from basket successfully.");
+    }
+}

@@ -1,0 +1,94 @@
+﻿@using Ricardo.Plugins.Services.Interfaces
+@inject ICartService _cartService;
+
+<em>@Item?.ItemName</em>
+<br />
+<br />
+<img src='@($"{Item?.Image}")' alt="@Item?.ItemName" style="width:80px !important;height:100px !important;" />
+<br />
+<br />
+<em>£ @Item?.Price</em>
+
+
+
+@if (CartStateLoaded)
+{
+    if (InCart)
+    {
+        if (ShowRemoveButton)
+        {
+            <div>
+                <span style="text-align:right !important; padding:2px !important;">
+                    <button type="button" class="btn-danger" id="remove" name="remove" @onclick="() => RemoveItem(Item)">( - )</button>
+                </span>
+            </div>
+        }
+        else
+        {
+            <div class="text-muted"><small>Already in cart</small></div>
+        }
+    }
+    else
+    {
+        <div>
+            <span style="text-align:left !important; padding:2px !important;">
+                <button type="button" class="btn-primary" id="add" name="add" @onclick="() => AddItem(Item)">( + )</button>
+            </span>
+        </div>
+    }
+}
+
+
+
+@code {
+
+    [Parameter]
+    public ProductCardModel? Item { get; set; }
+
+    [Parameter]
+    public bool InCart { get; set; } = false;
+
+    [Parameter]
+    public bool ShowRemoveButton { get; set; } = false;
+
+    [Parameter]
+    public bool CartStateLoaded { get; set; } = true;
+
+    [Parameter]
+    public EventCallback<ProductCardModel> OnItemAdded { get; set; }
+
+    [Parameter]
+    public EventCallback<ProductCardModel> OnItemRemoved { get; set; }
+
+
+    private async Task AddItem(ProductCardModel? item)
+    {
+        if (item is null)
+            return;
+
+        await _cartService.AddItemAsync(new Item
+        {
+            Id = item.ItemId,
+            Name = item.ItemName,
+            Price = item.Price,
+            InventoryQuantity = 1,
+            Image = item.Image
+        });
+
+        if (OnItemAdded.HasDelegate)
+            await OnItemAdded.InvokeAsync(item);
+    }
+
+    private async Task RemoveItem(ProductCardModel? item)
+    {
+        if (item is null)
+            return;
+
+        await _cartService.RemoveItemAsync(item.ItemId);
+
+        if (OnItemRemoved.HasDelegate)
+            await OnItemRemoved.InvokeAsync(item);
+    }
+}
+
+
